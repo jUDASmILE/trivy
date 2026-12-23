@@ -106,13 +106,9 @@ func (tw *Writer) Write(_ context.Context, report types.Report) error {
 		}
 	}
 
-	tw.flush()
-	return nil
-}
-
-func (tw *Writer) flush() {
-	_, _ = fmt.Fprint(tw.options.Output, tw.buf.String())
+	_, err := fmt.Fprint(tw.options.Output, tw.buf.String())
 	tw.buf.Reset()
+	return err
 }
 
 func (tw *Writer) render(result types.Result) {

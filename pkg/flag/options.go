@@ -2,6 +2,7 @@ package flag
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -112,7 +113,11 @@ func (f *Flag[T]) Parse() error {
 		return nil
 	}
 
-	value, ok := f.cast(v).(T)
+	converted, err := f.cast(v)
+	if err != nil {
+		return xerrors.Errorf("failed to parse %s: %w", lo.Ternary(f.Name != "", f.Name, f.ConfigName), err)
+	}
+	value, ok := converted.(T)
 	if !ok {
 		// Config-only flags have no name, so the config file key is the only locator.
 		return xerrors.Errorf("failed to parse flag %s", lo.Ternary(f.Name != "", f.Name, f.ConfigName))
@@ -166,28 +171,32 @@ func (f *Flag[T]) parse() any {
 }
 
 // cast converts the value to the type of the flag.
-func (f *Flag[T]) cast(val any) any {
+func (f *Flag[T]) cast(val any) (any, error) {
 	switch any(f.Default).(type) {
 	case bool:
-		return cast.ToBool(val)
+		return cast.ToBool(val), nil
 	case string:
-		return cast.ToString(val)
+		return cast.ToString(val), nil
 	case int:
-		return cast.ToInt(val)
+		return cast.ToInt(val), nil
 	case float64, float32:
-		return cast.ToFloat64(val)
+		return cast.ToFloat64(val), nil
 	case time.Duration:
-		return cast.ToDuration(val)
+		return cast.ToDuration(val), nil
 	case map[string][]string:
-		return cast.ToStringMapStringSlice(val)
+		return cast.ToStringMapStringSlice(val), nil
 	case []MavenMirror:
 		// cast doesn't support structs, so the config file value is decoded here.
 		var mirrors []MavenMirror
 		if err := mapstructure.Decode(val, &mirrors); err != nil {
-			// Parse turns the nil into an error, as the cast to T fails.
-			return nil
+			const expected = "expected a list of entries with a source URL and a targets list of mirror URLs"
+			// Report the field path without printing raw repository or mirror URLs.
+			if field, ok := errors.AsType[*mapstructure.DecodeError](err); ok && field.Name() != "" {
+				return nil, xerrors.Errorf("invalid value at %q: %s", field.Name(), expected)
+			}
+			return nil, xerrors.New(expected)
 		}
-		return mirrors
+		return mirrors, nil
 	case []string:
 		if s, ok := val.(string); ok && strings.Contains(s, ",") {
 			// Split environmental variables by comma as it is not done by viper.
@@ -196,9 +205,9 @@ func (f *Flag[T]) cast(val any) any {
 			// https://github.com/spf13/cast/blob/48ddde5701366ade1d3aba346e09bb58430d37c6/caste.go#L1296-L1297
 			val = strings.Split(s, ",")
 		}
-		return cast.ToStringSlice(val)
+		return cast.ToStringSlice(val), nil
 	}
-	return val
+	return val, nil
 }
 
 func (f *Flag[T]) isSet() bool {

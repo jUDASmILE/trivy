@@ -177,7 +177,7 @@ func (w dbWorker) update(ctx context.Context, appVersion, dbDir string,
 	log.Debug("Check for DB update...")
 	needsUpdate, err := w.dbClient.NeedsUpdate(ctx, appVersion, skipDBUpdate)
 	if err != nil {
-		return xerrors.Errorf("failed to check if db needs an update")
+		return xerrors.Errorf("failed to check for a database update: %w", err)
 	} else if !needsUpdate {
 		return nil
 	}

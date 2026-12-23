@@ -342,7 +342,23 @@ scan:
   maven:
     mirrors: https://mirror.example.com/maven2/
 `,
-			assertion: require.Error,
+			assertion: func(t require.TestingT, err error, _ ...any) {
+				require.ErrorContains(t, err, "scan.maven.mirrors")
+				require.ErrorContains(t, err, "expected a list of entries with a source URL and a targets list of mirror URLs")
+			},
+		},
+		{
+			name: "invalid mirror field is identified",
+			config: `
+scan:
+  maven:
+    mirrors:
+      - source: [https://example.com/maven2/]
+        targets: [https://mirror.example.com/maven2/]
+`,
+			assertion: func(t require.TestingT, err error, _ ...any) {
+				require.ErrorContains(t, err, "[0].source")
+			},
 		},
 	}
 

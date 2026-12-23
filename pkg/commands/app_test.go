@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -15,6 +16,17 @@ import (
 	"github.com/aquasecurity/trivy/pkg/flag"
 	"github.com/aquasecurity/trivy/pkg/types"
 )
+
+func Test_showVersionReturnsTextOutputError(t *testing.T) {
+	dir := t.TempDir()
+	output, err := os.Create(filepath.Join(dir, "version.txt"))
+	require.NoError(t, err)
+	require.NoError(t, output.Close())
+
+	err = showVersion(dir, "", output)
+	require.ErrorIs(t, err, os.ErrClosed)
+	require.ErrorContains(t, err, "failed to write version information")
+}
 
 func Test_showVersion(t *testing.T) {
 	type args struct {

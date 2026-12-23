@@ -2,15 +2,27 @@ package table_test
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	dbTypes "github.com/aquasecurity/trivy-db/pkg/types"
 	ftypes "github.com/aquasecurity/trivy/pkg/fanal/types"
 	"github.com/aquasecurity/trivy/pkg/report/table"
 	"github.com/aquasecurity/trivy/pkg/types"
 )
+
+func TestWriter_WriteReturnsOutputError(t *testing.T) {
+	output, err := os.Create(filepath.Join(t.TempDir(), "report.txt"))
+	require.NoError(t, err)
+	require.NoError(t, output.Close())
+
+	writer := table.NewWriter(table.Options{Output: output, TableModes: []types.TableMode{types.Summary}})
+	require.ErrorIs(t, writer.Write(t.Context(), types.Report{}), os.ErrClosed)
+}
 
 func TestWriter_Write(t *testing.T) {
 	testCases := []struct {

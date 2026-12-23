@@ -1474,13 +1474,15 @@ func NewVersionCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 
 func showVersion(cacheDir, outputFormat string, w io.Writer) error {
 	versionInfo := version.NewVersionInfo(cacheDir)
+	var err error
 	switch outputFormat {
 	case "json":
-		if err := json.NewEncoder(w).Encode(versionInfo); err != nil {
-			return xerrors.Errorf("json encode error: %w", err)
-		}
+		err = json.NewEncoder(w).Encode(versionInfo)
 	default:
-		fmt.Fprint(w, versionInfo.String())
+		_, err = fmt.Fprint(w, versionInfo.String())
+	}
+	if err != nil {
+		return xerrors.Errorf("failed to write version information: %w", err)
 	}
 	return nil
 }
@@ -1500,9 +1502,9 @@ func validateArgs(cmd *cobra.Command, args []string) error {
 		}
 
 		if f := cmd.Flags().Lookup(flag.InputFlag.ConfigName); f != nil {
-			return xerrors.New(`Require at least 1 argument or --input option`)
+			return xerrors.New("specify a scan target or use the --input option")
 		}
-		return xerrors.New(`Require at least 1 argument`)
+		return xerrors.New("specify a scan target")
 	} else if cmd.Name() != "kubernetes" && len(args) > 1 {
 		if err := cmd.Help(); err != nil {
 			return err

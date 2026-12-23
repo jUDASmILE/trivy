@@ -820,7 +820,7 @@ func resolveAnsibleExtraVars(inputs []string) (map[string]any, error) {
 			}
 			vars = map[string]any{kv[0]: val}
 		default:
-			return nil, fmt.Errorf("invalid extra-vars input: %s", input)
+			return nil, errors.New("invalid --ansible-extra-vars value: use key=value or @path to a YAML or JSON file")
 		}
 
 		maps.Copy(result, vars)

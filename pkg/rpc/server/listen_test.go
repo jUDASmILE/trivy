@@ -23,6 +23,15 @@ import (
 	rpcCache "github.com/aquasecurity/trivy/rpc/cache"
 )
 
+func Test_dbWorker_updateReportsCause(t *testing.T) {
+	dir := t.TempDir()
+	worker := newDBWorker(db.NewClient(dir, true))
+	var dbUpdateWg, requestWg sync.WaitGroup
+	err := worker.update(t.Context(), "1.2.3", dir, true, &dbUpdateWg, &requestWg, ftypes.RegistryOptions{})
+	require.ErrorContains(t, err, "failed to check for a database update")
+	require.ErrorContains(t, err, "--skip-db-update cannot be specified on the first run")
+}
+
 func Test_dbWorker_update(t *testing.T) {
 	cachedMetadata := metadata.Metadata{
 		Version:      db.SchemaVersion,
